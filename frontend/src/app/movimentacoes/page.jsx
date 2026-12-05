@@ -1,16 +1,24 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import BadgeStatus from '@/components/BadgeStatus';
 import Botao from '@/components/Botao';
 import { movimentacaoService } from '@/services/movimentacaoService';
+import { authService } from '@/services/authService';
 
 export default function PaginaMovimentacoes() {
+    const router = useRouter();
     const [movimentacoes, setMovimentacoes] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState('');
 
     async function carregarHistorico() {
+        if (!authService.obterToken()) {
+            router.replace('/login');
+            return;
+        }
+
         setCarregando(true);
         setErro('');
         try {
@@ -24,8 +32,13 @@ export default function PaginaMovimentacoes() {
     }
 
     useEffect(() => {
+        if (!authService.obterToken()) {
+            router.replace('/login');
+            return;
+        }
+
         carregarHistorico();
-    }, []);
+    }, [router]);
 
     function formatarDataHora(dataIso) {
         if (!dataIso) return '-';
@@ -150,8 +163,8 @@ export default function PaginaMovimentacoes() {
                                 <div className="flex items-center justify-between">
                                     <BadgeStatus valor={item.tipo} />
                                     <span className="text-xs text-slate-400 font-medium">
-                    {formatarDataHora(item.data)}
-                  </span>
+                                        {formatarDataHora(item.data)}
+                                    </span>
                                 </div>
 
                                 <div>
@@ -161,9 +174,9 @@ export default function PaginaMovimentacoes() {
 
                                 <div className="flex items-center justify-between text-xs pt-1">
                                     <div className="flex items-center gap-2">
-                    <span className="font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
-                      {item.loteCodigo}
-                    </span>
+                                        <span className="font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                                            {item.loteCodigo}
+                                        </span>
                                         <BadgeStatus valor={item.local} />
                                     </div>
                                     <span
@@ -171,9 +184,9 @@ export default function PaginaMovimentacoes() {
                                             item.tipo === 'ENTRADA' ? 'text-teal-700' : 'text-rose-700'
                                         }`}
                                     >
-                    {item.tipo === 'ENTRADA' ? '+' : '-'}
+                                        {item.tipo === 'ENTRADA' ? '+' : '-'}
                                         {item.quantidade} un
-                  </span>
+                                    </span>
                                 </div>
 
                                 {item.observacao && (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import CardIndicador from '@/components/CardIndicador';
 import ListaProdutos from '@/components/ListaProdutos';
 import Modal from '@/components/Modal';
@@ -9,8 +10,11 @@ import FormularioNovoProduto from '@/components/FormularioNovoProduto';
 import Botao from '@/components/Botao';
 import Input from '@/components/Input';
 import { produtoService } from '@/services/produtoService';
+import { authService } from '@/services/authService';
 
 export default function PaginaPrincipal() {
+    const router = useRouter();
+    const [usuario, setUsuario] = useState(null);
     const [produtos, setProdutos] = useState([]);
     const [resumo, setResumo] = useState({
         totalProdutos: 0,
@@ -35,6 +39,11 @@ export default function PaginaPrincipal() {
     const [tipoMovimentacaoSelecionada, setTipoMovimentacaoSelecionada] = useState('ENTRADA');
 
     const carregarDados = useCallback(async () => {
+        if (!authService.obterToken()) {
+            router.replace('/login');
+            return;
+        }
+
         setCarregando(true);
         setErro('');
         try {
@@ -55,15 +64,22 @@ export default function PaginaPrincipal() {
         } finally {
             setCarregando(false);
         }
-    }, [busca, localFiltro, alertaEstoque, alertaVencimento]);
+    }, [busca, localFiltro, alertaEstoque, alertaVencimento, router]);
 
     useEffect(() => {
+        const usuarioAtual = authService.obterUsuarioLogado();
+        if (!usuarioAtual || !authService.obterToken()) {
+            router.replace('/login');
+            return;
+        }
+        setUsuario(usuarioAtual);
+
         const temporizador = setTimeout(() => {
             carregarDados();
         }, 250);
 
         return () => clearTimeout(temporizador);
-    }, [carregarDados]);
+    }, [carregarDados, router]);
 
     function abrirModalMovimentacao(lote, tipo) {
         setLoteSelecionadoParaMov(lote);
@@ -94,6 +110,8 @@ export default function PaginaPrincipal() {
         setAlertaVencimento((prev) => (prev === status ? '' : status));
     }
 
+    const isAdmin = usuario?.perfil === 'ADMIN';
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -106,17 +124,19 @@ export default function PaginaPrincipal() {
                     </p>
                 </div>
 
-                <Botao
-                    variante="primario"
-                    onClick={() => setModalProdutoAberto(true)}
-                    icone={
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                        </svg>
-                    }
-                >
-                    Novo Produto
-                </Botao>
+                {isAdmin && (
+                    <Botao
+                        variante="primario"
+                        onClick={() => setModalProdutoAberto(true)}
+                        icone={
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                        }
+                    >
+                        Novo Produto
+                    </Botao>
+                )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -213,9 +233,9 @@ export default function PaginaPrincipal() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-          <span className="text-xs font-semibold text-slate-500 uppercase mr-1">
-            Filtros Ativos:
-          </span>
+                    <span className="text-xs font-semibold text-slate-500 uppercase mr-1">
+                        Filtros Ativos:
+                    </span>
 
                     <button
                         type="button"
@@ -298,6 +318,7 @@ export default function PaginaPrincipal() {
                 aoAbrirMovimentacao={abrirModalMovimentacao}
                 aoAbrirNovoLote={abrirModalNovoLote}
                 carregando={carregando}
+                ehAdmin={isAdmin}
             />
 
             <Modal

@@ -1,11 +1,16 @@
+import { authService } from './authService';
+
 const URL_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
 export async function requisicaoApi(caminho, opcoes = {}) {
     const url = `${URL_BASE}${caminho.startsWith('/') ? caminho : `/${caminho}`}`;
 
+    const token = authService.obterToken();
+
     const cabecalhosPadrao = {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
     };
 
     const configuracao = {
@@ -19,18 +24,31 @@ export async function requisicaoApi(caminho, opcoes = {}) {
     try {
         const resposta = await fetch(url, configuracao);
 
+        if ((resposta.status === 401 || resposta.status === 403) && !caminho.includes('/auth/login')) {
+            authService.logout();
+            if (typeof window !== 'undefined') {
+                window.location.href = '/login';
+            }
+            throw new Error('Sessão expirada ou acesso não autorizado. Faça login novamente.');
+        }
+
         if (resposta.status === 204) {
             return null;
         }
 
-        const tipoConteudo = resposta.headers.get('content-type');
-        const ehJson = tipoConteudo && tipoConteudo.includes('application/json');
-        const corpo = ehJson ? await resposta.json() : await resposta.text();
+        const textoBruto = await resposta.text();
+        let corpo = null;
+
+        try {
+            corpo = textoBruto ? JSON.parse(textoBruto) : null;
+        } catch (e) {
+            corpo = textoBruto;
+        }
 
         if (!resposta.ok) {
             let mensagemErro = 'Ocorreu um erro inesperado no servidor.';
 
-            if (ehJson && corpo) {
+            if (corpo && typeof corpo === 'object') {
                 if (corpo.mensagem) {
                     mensagemErro = corpo.mensagem;
                 } else if (corpo.errosValidacao && typeof corpo.errosValidacao === 'object') {
@@ -38,6 +56,10 @@ export async function requisicaoApi(caminho, opcoes = {}) {
                 }
             } else if (typeof corpo === 'string' && corpo.trim()) {
                 mensagemErro = corpo;
+            }
+
+            if (resposta.status === 401 && caminho.includes('/auth/login') && mensagemErro === 'Ocorreu um erro inesperado no servidor.') {
+                mensagemErro = 'E-mail ou senha inválidos.';
             }
 
             const erro = new Error(mensagemErro);

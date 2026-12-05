@@ -3,17 +3,21 @@ package com.challenge.backend.config;
 import com.challenge.backend.domain.LocalEstoque;
 import com.challenge.backend.domain.Lote;
 import com.challenge.backend.domain.MovimentacaoEstoque;
+import com.challenge.backend.domain.PerfilUsuario;
 import com.challenge.backend.domain.Produto;
 import com.challenge.backend.domain.TipoMovimentacao;
+import com.challenge.backend.domain.Usuario;
 import com.challenge.backend.repository.LoteRepository;
 import com.challenge.backend.repository.MovimentacaoEstoqueRepository;
 import com.challenge.backend.repository.ProdutoRepository;
+import com.challenge.backend.repository.UsuarioRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
@@ -32,36 +36,80 @@ public class DataSeeder implements CommandLineRunner {
     @Value("${app.dados.dir:../dados}")
     private String dadosDir;
 
+    @Value("${app.seed.admin.email:admin@daypharma.com}")
+    private String adminEmail;
+
+    @Value("${app.seed.admin.senha:}")
+    private String adminSenha;
+
+    @Value("${app.seed.operador.email:operador@daypharma.com}")
+    private String operadorEmail;
+
+    @Value("${app.seed.operador.senha:}")
+    private String operadorSenha;
+
     private final ProdutoRepository produtoRepository;
     private final LoteRepository loteRepository;
     private final MovimentacaoEstoqueRepository movimentacaoEstoqueRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DataSeeder(
             ProdutoRepository produtoRepository,
             LoteRepository loteRepository,
-            MovimentacaoEstoqueRepository movimentacaoEstoqueRepository
+            MovimentacaoEstoqueRepository movimentacaoEstoqueRepository,
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder
     ) {
         this.produtoRepository = produtoRepository;
         this.loteRepository = loteRepository;
         this.movimentacaoEstoqueRepository = movimentacaoEstoqueRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public void run(String... args) throws Exception {
+        if (usuarioRepository.count() == 0) {
+            if (adminSenha != null && !adminSenha.isBlank()) {
+                Usuario admin = new Usuario();
+                admin.setNome("Farmacêutico Admin");
+                admin.setEmail(adminEmail);
+                admin.setSenha(passwordEncoder.encode(adminSenha));
+                admin.setPerfil(PerfilUsuario.ADMIN);
+                usuarioRepository.save(admin);
+                log.info("Usuário Admin criado com sucesso.");
+            } else {
+                log.warn("Senha do Admin não configurada. Usuário Admin ignorado no seed.");
+            }
+
+            if (operadorSenha != null && !operadorSenha.isBlank()) {
+                Usuario operador = new Usuario();
+                operador.setNome("Operador de Estoque");
+                operador.setEmail(operadorEmail);
+                operador.setSenha(passwordEncoder.encode(operadorSenha));
+                operador.setPerfil(PerfilUsuario.OPERADOR);
+                usuarioRepository.save(operador);
+                log.info("Usuário Operador criado com sucesso.");
+            } else {
+                log.warn("Senha do Operador não configurada. Usuário Operador ignorado no seed.");
+            }
+        }
+
         if (produtoRepository.count() > 0) {
-            log.info("Banco de dados ja populado. DataSeeder ignorado.");
+            log.info("Banco de dados já populado. DataSeeder de produtos ignorado.");
             return;
         }
 
-        log.info("Iniciando a carga inicial de dados a partir do diretorio: {}", dadosDir);
+        log.info("Iniciando a carga inicial de dados a partir do diretório: {}", dadosDir);
 
         File arquivoProdutos = new File(dadosDir, "produtos.json");
         File arquivoLotes = new File(dadosDir, "lotes.json");
         File arquivoMovimentacoes = new File(dadosDir, "movimentacoes.json");
 
         if (!arquivoProdutos.exists() || !arquivoLotes.exists() || !arquivoMovimentacoes.exists()) {
-            log.warn("Arquivos JSON nao encontrados em {}. Verificando se estao no classpath...", dadosDir);
+            log.warn("Arquivos JSON não encontrados em {}. Verificando se estão no classpath...", dadosDir);
             carregarDoClasspath();
             return;
         }
@@ -85,7 +133,7 @@ public class DataSeeder implements CommandLineRunner {
         );
         carregarMovimentacoes(listaMovimentacoesJson, mapaLotes);
 
-        log.info("Carga inicial de dados concluida com sucesso!");
+        log.info("Carga inicial de dados concluída com sucesso!");
     }
 
     private void carregarDoClasspath() throws Exception {
@@ -94,7 +142,7 @@ public class DataSeeder implements CommandLineRunner {
         InputStream isMovimentacoes = getClass().getResourceAsStream("/dados/movimentacoes.json");
 
         if (isProdutos == null || isLotes == null || isMovimentacoes == null) {
-            log.error("Arquivos de dados JSON nao encontrados no filesystem nem no classpath.");
+            log.error("Arquivos de dados JSON não encontrados no filesystem nem no classpath.");
             return;
         }
 
@@ -107,7 +155,7 @@ public class DataSeeder implements CommandLineRunner {
         List<Map<String, Object>> listaMovimentacoesJson = objectMapper.readValue(isMovimentacoes, new TypeReference<>() {});
         carregarMovimentacoes(listaMovimentacoesJson, mapaLotes);
 
-        log.info("Carga inicial via Classpath concluida com sucesso!");
+        log.info("Carga inicial via Classpath concluída com sucesso!");
     }
 
     private Map<Long, Produto> carregarProdutos(List<Map<String, Object>> listaJson) {
@@ -189,6 +237,6 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
 
-        log.info("{} movimentacoes historicas salvas com sucesso.", salvos);
+        log.info("{} movimentações históricas salvas com sucesso.", salvos);
     }
 }

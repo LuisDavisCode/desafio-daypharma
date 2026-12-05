@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Botao from './Botao';
 import BadgeStatus from './BadgeStatus';
+import { authService } from '@/services/authService';
 
 export default function ListaProdutos({
                                           produtos = [],
@@ -12,6 +13,8 @@ export default function ListaProdutos({
                                           carregando = false,
                                       }) {
     const [expandidos, setExpandidos] = useState({});
+    const usuario = authService.obterUsuarioLogado();
+    const isAdmin = usuario?.perfil === 'ADMIN';
 
     function alternarExpansao(produtoId) {
         setExpandidos((prev) => ({
@@ -135,18 +138,20 @@ export default function ListaProdutos({
 
                                 <div className="flex items-center gap-3">
                                     <BadgeStatus valor={produto.statusEstoque} />
-                                    <Botao
-                                        variante="esquemaBorda"
-                                        tamanho="pequeno"
-                                        onClick={() => aoAbrirNovoLote(produto)}
-                                        icone={
-                                            <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                                            </svg>
-                                        }
-                                    >
-                                        Novo Lote
-                                    </Botao>
+                                    {isAdmin && (
+                                        <Botao
+                                            variante="esquemaBorda"
+                                            tamanho="pequeno"
+                                            onClick={() => aoAbrirNovoLote(produto)}
+                                            icone={
+                                                <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                                                </svg>
+                                            }
+                                        >
+                                            Novo Lote
+                                        </Botao>
+                                    )}
                                 </div>
                             </div>
                         </div>

@@ -1,15 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { authService } from '@/services/authService';
+import { useEffect, useState } from 'react';
 
 export default function Navbar() {
     const caminhoAtual = usePathname();
+    const router = useRouter();
+    const [usuario, setUsuario] = useState(null);
+
+    useEffect(() => {
+        setUsuario(authService.obterUsuarioLogado());
+    }, [caminhoAtual]);
+
+    if (caminhoAtual === '/login') {
+        return null;
+    }
 
     const links = [
         { href: '/', rotulo: 'Estoque e Lotes' },
         { href: '/movimentacoes', rotulo: 'Movimentações' },
     ];
+
+    function handleLogout() {
+        authService.logout();
+        router.push('/login');
+    }
 
     return (
         <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
@@ -32,10 +49,12 @@ export default function Navbar() {
                             </Link>
 
                             <div className="flex items-center gap-2 md:hidden">
-                                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
-                                    Operacional
-                                </span>
+                                {usuario && (
+                                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+                                        {usuario?.perfil === 'ADMIN' ? 'Admin' : 'Operador'}
+                                    </span>
+                                )}
                             </div>
                         </div>
 
@@ -59,11 +78,36 @@ export default function Navbar() {
                         </nav>
                     </div>
 
-                    <div className="hidden md:flex items-center gap-2">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
-                            Sistema Operacional
-                        </span>
+                    <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                        {usuario && (
+                            <div className="flex items-center gap-3">
+                                <div className="text-left md:text-right">
+                                    <span className="text-xs font-bold text-slate-700 block leading-tight">{usuario.nome}</span>
+                                    <span className="text-[10px] text-slate-400 block">{usuario.email}</span>
+                                </div>
+                                <span className={`hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${
+                                    usuario.perfil === 'ADMIN'
+                                        ? 'bg-teal-50 text-teal-700 border-teal-200'
+                                        : 'bg-slate-100 text-slate-700 border-slate-200'
+                                }`}>
+                                    {usuario.perfil}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={handleLogout}
+                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer border border-rose-200"
+                                    title="Sair do Sistema"
+                                >
+                                    Sair
+                                </button>
+                            </div>
+                        )}
+                        <div className="hidden md:flex items-center gap-2 pl-3 border-l border-slate-200">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+                                Operacional
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>
