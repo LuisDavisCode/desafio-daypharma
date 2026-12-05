@@ -17,6 +17,17 @@ export default function Input({
         erro ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-300'
     } ${desabilitado ? 'bg-slate-100 cursor-not-allowed text-slate-500' : ''} ${className}`;
 
+    const ehInteiro = tipo === 'integer';
+
+    function lidarComMudanca(evento) {
+        if (ehInteiro) {
+            evento.target.value = evento.target.value.replace(/\D/g, '');
+        }
+        if (onChange) {
+            onChange(evento);
+        }
+    }
+
     return (
         <div className="flex flex-col gap-1.5 w-full">
             {label && (
@@ -58,9 +69,11 @@ export default function Input({
                 <input
                     id={id}
                     name={nome || id}
-                    type={tipo}
+                    type={ehInteiro ? 'text' : tipo}
+                    inputMode={ehInteiro ? 'numeric' : undefined}
+                    pattern={ehInteiro ? '[0-9]*' : undefined}
                     value={valor}
-                    onChange={onChange}
+                    onChange={lidarComMudanca}
                     placeholder={placeholder}
                     disabled={desabilitado}
                     required={obrigatorio}

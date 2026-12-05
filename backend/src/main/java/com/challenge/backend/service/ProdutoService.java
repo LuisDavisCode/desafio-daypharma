@@ -2,9 +2,11 @@ package com.challenge.backend.service;
 
 import com.challenge.backend.domain.LocalEstoque;
 import com.challenge.backend.domain.Lote;
+import com.challenge.backend.domain.MovimentacaoEstoque;
 import com.challenge.backend.domain.Produto;
 import com.challenge.backend.domain.StatusEstoque;
 import com.challenge.backend.domain.StatusVencimento;
+import com.challenge.backend.domain.TipoMovimentacao;
 import com.challenge.backend.dto.LoteRequestDTO;
 import com.challenge.backend.dto.LoteResponseDTO;
 import com.challenge.backend.dto.ProdutoRequestDTO;
@@ -12,11 +14,13 @@ import com.challenge.backend.dto.ProdutoResponseDTO;
 import com.challenge.backend.exception.RecursoNaoEncontradoException;
 import com.challenge.backend.exception.RegraNegocioException;
 import com.challenge.backend.repository.LoteRepository;
+import com.challenge.backend.repository.MovimentacaoEstoqueRepository;
 import com.challenge.backend.repository.ProdutoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -25,10 +29,16 @@ public class ProdutoService {
 
     private final ProdutoRepository produtoRepository;
     private final LoteRepository loteRepository;
+    private final MovimentacaoEstoqueRepository movimentacaoEstoqueRepository;
 
-    public ProdutoService(ProdutoRepository produtoRepository, LoteRepository loteRepository) {
+    public ProdutoService(
+            ProdutoRepository produtoRepository,
+            LoteRepository loteRepository,
+            MovimentacaoEstoqueRepository movimentacaoEstoqueRepository
+    ) {
         this.produtoRepository = produtoRepository;
         this.loteRepository = loteRepository;
+        this.movimentacaoEstoqueRepository = movimentacaoEstoqueRepository;
     }
 
     @Transactional(readOnly = true)
@@ -46,14 +56,12 @@ public class ProdutoService {
         return produtos.stream()
                 .map(produto -> mapearParaProdutoResponseDTO(produto, hoje))
                 .filter(pDto -> {
-                    // Filtro por local de estoque
                     if (local != null) {
                         boolean possuiLoteNoLocal = pDto.lotes().stream()
                                 .anyMatch(l -> l.local() == local);
                         if (!possuiLoteNoLocal) return false;
                     }
 
-                    // Filtro por Alerta de Estoque
                     if (alertaEstoque != null && !alertaEstoque.trim().isEmpty()) {
                         String statusStr = pDto.statusEstoque().name();
                         if (!statusStr.equalsIgnoreCase(alertaEstoque.trim())) {
@@ -61,7 +69,6 @@ public class ProdutoService {
                         }
                     }
 
-                    // Filtro por Alerta de Vencimento
                     if (alertaVencimento != null && !alertaVencimento.trim().isEmpty()) {
                         boolean possuiLoteComVencimento = pDto.lotes().stream()
                                 .anyMatch(l -> l.statusVencimento().name().equalsIgnoreCase(alertaVencimento.trim()));
@@ -109,6 +116,17 @@ public class ProdutoService {
         lote.setQuantidade(dto.quantidade());
 
         Lote loteSalvo = loteRepository.save(lote);
+
+        if (loteSalvo.getQuantidade() > 0) {
+            MovimentacaoEstoque movimentacao = new MovimentacaoEstoque();
+            movimentacao.setLote(loteSalvo);
+            movimentacao.setTipo(TipoMovimentacao.ENTRADA);
+            movimentacao.setQuantidade(loteSalvo.getQuantidade());
+            movimentacao.setData(OffsetDateTime.now());
+            movimentacao.setObservacao("Entrada inicial no cadastro do lote");
+            movimentacaoEstoqueRepository.save(movimentacao);
+        }
+
         return mapearParaLoteResponseDTO(loteSalvo, LocalDate.now());
     }
 

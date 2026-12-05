@@ -1,0 +1,191 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import BadgeStatus from '@/components/BadgeStatus';
+import Botao from '@/components/Botao';
+import { movimentacaoService } from '@/services/movimentacaoService';
+
+export default function PaginaMovimentacoes() {
+    const [movimentacoes, setMovimentacoes] = useState([]);
+    const [carregando, setCarregando] = useState(true);
+    const [erro, setErro] = useState('');
+
+    async function carregarHistorico() {
+        setCarregando(true);
+        setErro('');
+        try {
+            const dados = await movimentacaoService.listarMovimentacoes();
+            setMovimentacoes(dados);
+        } catch (err) {
+            setErro(err.message || 'Erro ao carregar o histórico de movimentações.');
+        } finally {
+            setCarregando(false);
+        }
+    }
+
+    useEffect(() => {
+        carregarHistorico();
+    }, []);
+
+    function formatarDataHora(dataIso) {
+        if (!dataIso) return '-';
+        const dataObj = new Date(dataIso);
+        return dataObj.toLocaleString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-800 tracking-tight">
+                        Histórico de Movimentações
+                    </h1>
+                    <p className="text-sm text-slate-500">
+                        Registro cronológico auditável de todas as entradas e saídas de estoque.
+                    </p>
+                </div>
+
+                <Botao
+                    variante="secundario"
+                    onClick={carregarHistorico}
+                    desabilitado={carregando}
+                    icone={
+                        <svg
+                            className={`w-4 h-4 ${carregando ? 'animate-spin' : ''}`}
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                            />
+                        </svg>
+                    }
+                >
+                    Atualizar Lista
+                </Botao>
+            </div>
+
+            {erro && (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm font-medium text-rose-700">
+                    {erro}
+                </div>
+            )}
+
+            {carregando ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500">
+                    <svg className="animate-spin h-6 w-6 mx-auto mb-2 text-teal-600" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                    </svg>
+                    Carregando movimentações...
+                </div>
+            ) : movimentacoes.length === 0 ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500">
+                    Nenhuma movimentação registrada até o momento.
+                </div>
+            ) : (
+                <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full text-left text-sm text-slate-600">
+                            <thead className="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+                            <tr>
+                                <th className="px-5 py-3 font-semibold">Data / Hora</th>
+                                <th className="px-5 py-3 font-semibold">Tipo</th>
+                                <th className="px-5 py-3 font-semibold">Produto</th>
+                                <th className="px-5 py-3 font-semibold">Lote</th>
+                                <th className="px-5 py-3 font-semibold">Local</th>
+                                <th className="px-5 py-3 font-semibold text-right">Quantidade</th>
+                                <th className="px-5 py-3 font-semibold">Observação</th>
+                            </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                            {movimentacoes.map((item) => (
+                                <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                                    <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">
+                                        {formatarDataHora(item.data)}
+                                    </td>
+                                    <td className="px-5 py-3.5">
+                                        <BadgeStatus valor={item.tipo} />
+                                    </td>
+                                    <td className="px-5 py-3.5">
+                                        <div className="font-semibold text-slate-800">{item.produtoNome}</div>
+                                        <span className="font-mono text-xs text-slate-400">{item.produtoCodigo}</span>
+                                    </td>
+                                    <td className="px-5 py-3.5 font-mono font-medium text-slate-700">
+                                        {item.loteCodigo}
+                                    </td>
+                                    <td className="px-5 py-3.5">
+                                        <BadgeStatus valor={item.local} />
+                                    </td>
+                                    <td
+                                        className={`px-5 py-3.5 text-right font-bold text-sm whitespace-nowrap ${
+                                            item.tipo === 'ENTRADA' ? 'text-teal-700' : 'text-rose-700'
+                                        }`}
+                                    >
+                                        {item.tipo === 'ENTRADA' ? '+' : '-'}
+                                        {item.quantidade} un
+                                    </td>
+                                    <td className="px-5 py-3.5 text-xs text-slate-600 max-w-xs truncate">
+                                        {item.observacao || '-'}
+                                    </td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div className="grid grid-cols-1 divide-y divide-slate-100 md:hidden">
+                        {movimentacoes.map((item) => (
+                            <div key={item.id} className="p-4 space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <BadgeStatus valor={item.tipo} />
+                                    <span className="text-xs text-slate-400 font-medium">
+                    {formatarDataHora(item.data)}
+                  </span>
+                                </div>
+
+                                <div>
+                                    <h4 className="font-bold text-slate-800 text-sm">{item.produtoNome}</h4>
+                                    <span className="font-mono text-xs text-slate-500">{item.produtoCodigo}</span>
+                                </div>
+
+                                <div className="flex items-center justify-between text-xs pt-1">
+                                    <div className="flex items-center gap-2">
+                    <span className="font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                      {item.loteCodigo}
+                    </span>
+                                        <BadgeStatus valor={item.local} />
+                                    </div>
+                                    <span
+                                        className={`font-bold text-sm ${
+                                            item.tipo === 'ENTRADA' ? 'text-teal-700' : 'text-rose-700'
+                                        }`}
+                                    >
+                    {item.tipo === 'ENTRADA' ? '+' : '-'}
+                                        {item.quantidade} un
+                  </span>
+                                </div>
+
+                                {item.observacao && (
+                                    <p className="text-xs text-slate-500 italic bg-slate-50 p-2 rounded border border-slate-100">
+                                        Obs: {item.observacao}
+                                    </p>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

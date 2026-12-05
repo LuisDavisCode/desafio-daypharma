@@ -46,13 +46,19 @@ export default function Modal({
             />
 
             <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="titulo-modal"
                 className={`relative w-full ${tamanhos[tamanho] || tamanhos.medio} bg-white rounded-xl shadow-xl border border-slate-200 z-10 overflow-hidden flex flex-col max-h-[90vh]`}
             >
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-                    <h3 className="text-base font-semibold text-slate-800">{titulo}</h3>
+                    <h3 id="titulo-modal" className="text-base font-semibold text-slate-800">
+                        {titulo}
+                    </h3>
                     <button
                         type="button"
                         onClick={aoFechar}
+                        aria-label="Fechar modal"
                         className="text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-200 transition-colors cursor-pointer"
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
