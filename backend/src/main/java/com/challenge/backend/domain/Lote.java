@@ -1,7 +1,16 @@
 package com.challenge.backend.domain;
 
-import jakarta.persistence.*;
-import org.springframework.cglib.core.Local;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -12,13 +21,13 @@ public class Lote {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
     @Column(nullable = false, length = 50)
     private String lote;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @Column(nullable = false, name = "produto_id")
+    @JoinColumn(name = "produto_id", nullable = false)
     private Produto produto;
 
     @Column(nullable = false)
@@ -31,9 +40,10 @@ public class Lote {
     @Column(nullable = false)
     private Integer quantidade;
 
-    public Lote(){}
+    public Lote() {
+    }
 
-    public Lote(long id, String lote, Produto produto, LocalDate validade, LocalEstoque local, Integer quantidade) {
+    public Lote(Long id, String lote, Produto produto, LocalDate validade, LocalEstoque local, Integer quantidade) {
         this.id = id;
         this.lote = lote;
         this.produto = produto;
@@ -42,11 +52,11 @@ public class Lote {
         this.quantidade = quantidade;
     }
 
-    public long getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(long id) {
+    public void setId(Long id) {
         this.id = id;
     }
 
@@ -102,7 +112,4 @@ public class Lote {
     public int hashCode() {
         return Objects.hash(id);
     }
-
 }
-
-
