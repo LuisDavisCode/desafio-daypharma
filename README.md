@@ -1,4 +1,4 @@
-# 💊 Sistema de Controle de Produtos Farmacêuticos — Teste Técnico Day Pharma
+# 💊 Sistema de Estoque de Produtos Farmacêuticos — Teste Técnico Day Pharma
 
 ## 🌐 Aplicação Publicada Online (Demonstração)
 
