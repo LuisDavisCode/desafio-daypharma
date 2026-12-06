@@ -71,7 +71,7 @@ export async function requisicaoApi(caminho, opcoes = {}) {
         return corpo;
     } catch (erro) {
         if (erro.name === 'TypeError' && erro.message.includes('fetch')) {
-            const erroConexao = new Error('Falha ao conectar com o servidor da Day Pharma. Verifique se o backend está ativo.');
+            const erroConexao = new Error('Falha ao se conectar com o servidor. Verifique se o backend está ativo.');
             erroConexao.status = 503;
             throw erroConexao;
         }

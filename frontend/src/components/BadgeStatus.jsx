@@ -1,4 +1,4 @@
-export default function BadgeStatus({ tipo, valor }) {
+export default function BadgeStatus({ tipo, valor, rotuloCustomizado }) {
     const configuracoes = {
         // Status do Estoque (StatusEstoque)
         NORMAL: {
@@ -80,8 +80,8 @@ export default function BadgeStatus({ tipo, valor }) {
         <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${item.estilo}`}
         >
-      <span className={`w-1.5 h-1.5 rounded-full ${item.ponto}`} />
-            {item.rotulo}
-    </span>
+            <span className={`w-1.5 h-1.5 rounded-full ${item.ponto}`} />
+            {rotuloCustomizado || item.rotulo}
+        </span>
     );
 }

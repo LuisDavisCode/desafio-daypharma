@@ -5,6 +5,19 @@ import Botao from './Botao';
 import BadgeStatus from './BadgeStatus';
 import { authService } from '@/services/authService';
 
+function formatarTextoVencimento(validadeIso) {
+    if (!validadeIso) return 'Próx. Vencimento';
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const [ano, mes, dia] = String(validadeIso).split('-').map(Number);
+    const dataValidade = new Date(ano, mes - 1, dia);
+    const dias = Math.round((dataValidade - hoje) / (1000 * 60 * 60 * 24));
+    if (dias < 0) return 'Vencido';
+    if (dias === 0) return 'Vence hoje';
+    if (dias === 1) return 'Vence em 1 dia';
+    return `Vence em ${dias} dias`;
+}
+
 export default function ListaProdutos({
                                           produtos = [],
                                           filtrosAtivos = {},
@@ -189,7 +202,10 @@ export default function ListaProdutos({
                                                             {formatarData(lote.validade)}
                                                         </td>
                                                         <td className="px-4 py-3">
-                                                            <BadgeStatus valor={lote.statusVencimento} />
+                                                            <BadgeStatus
+                                                                valor={lote.statusVencimento}
+                                                                rotuloCustomizado={lote.statusVencimento === 'PROXIMO_VENCIMENTO' ? formatarTextoVencimento(lote.validade) : undefined}
+                                                            />
                                                         </td>
                                                         <td className="px-4 py-3 text-right font-bold text-slate-900">
                                                             {lote.quantidade} un
@@ -236,7 +252,10 @@ export default function ListaProdutos({
                                                         <span className="text-slate-500">
                                                             Validade: <strong className="text-slate-700">{formatarData(lote.validade)}</strong>
                                                         </span>
-                                                        <BadgeStatus valor={lote.statusVencimento} />
+                                                        <BadgeStatus
+                                                            valor={lote.statusVencimento}
+                                                            rotuloCustomizado={lote.statusVencimento === 'PROXIMO_VENCIMENTO' ? formatarTextoVencimento(lote.validade) : undefined}
+                                                        />
                                                     </div>
 
                                                     <div className="flex items-center justify-between pt-2 border-t border-slate-200">

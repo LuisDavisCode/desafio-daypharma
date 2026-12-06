@@ -12,6 +12,10 @@ export default function PaginaMovimentacoes() {
     const [movimentacoes, setMovimentacoes] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState('');
+    const [dataInicio, setDataInicio] = useState('');
+    const [dataFim, setDataFim] = useState('');
+    const [termoBusca, setTermoBusca] = useState('');
+    const [tipoFiltro, setTipoFiltro] = useState('');
 
     async function carregarHistorico() {
         if (!authService.obterToken()) {
@@ -51,6 +55,32 @@ export default function PaginaMovimentacoes() {
             minute: '2-digit',
         });
     }
+
+    const movimentacoesFiltradas = movimentacoes.filter((item) => {
+        if (!item.data) return false;
+        const dataItemStr = item.data.slice(0, 10);
+
+        if (dataInicio && dataItemStr < dataInicio) {
+            return false;
+        }
+        if (dataFim && dataItemStr > dataFim) {
+            return false;
+        }
+        if (tipoFiltro && item.tipo !== tipoFiltro) {
+            return false;
+        }
+        if (termoBusca && termoBusca.trim()) {
+            const termoLimpo = termoBusca.trim().toLowerCase();
+            const correspondeNome = item.produtoNome?.toLowerCase().includes(termoLimpo);
+            const correspondeCodigo = item.produtoCodigo?.toLowerCase().includes(termoLimpo);
+            const correspondeLote = item.loteCodigo?.toLowerCase().includes(termoLimpo);
+
+            if (!correspondeNome && !correspondeCodigo && !correspondeLote) {
+                return false;
+            }
+        }
+        return true;
+    });
 
     return (
         <div className="space-y-6">
@@ -94,6 +124,63 @@ export default function PaginaMovimentacoes() {
                 </div>
             )}
 
+            <div className="bg-white rounded-xl border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                <div className="flex flex-wrap items-center gap-3">
+                    <input
+                        type="text"
+                        placeholder="Buscar produto, código ou lote..."
+                        value={termoBusca}
+                        onChange={(e) => setTermoBusca(e.target.value)}
+                        className="px-3 py-1 text-xs rounded-lg border border-slate-300 w-56 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <select
+                        value={tipoFiltro}
+                        onChange={(e) => setTipoFiltro(e.target.value)}
+                        className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    >
+                        <option value="">Todos os tipos</option>
+                        <option value="ENTRADA">Entradas</option>
+                        <option value="SAIDA">Saídas</option>
+                    </select>
+                    <span className="text-xs font-semibold text-slate-600">Período:</span>
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-slate-500">De</span>
+                        <input
+                            type="date"
+                            value={dataInicio}
+                            onChange={(e) => setDataInicio(e.target.value)}
+                            className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-slate-500">Até</span>
+                        <input
+                            type="date"
+                            value={dataFim}
+                            onChange={(e) => setDataFim(e.target.value)}
+                            className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        />
+                    </div>
+                    {(dataInicio || dataFim || termoBusca || tipoFiltro) && (
+                        <button
+                            onClick={() => {
+                                setDataInicio('');
+                                setDataFim('');
+                                setTermoBusca('');
+                                setTipoFiltro('');
+                            }}
+                            className="text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline"
+                        >
+                            Limpar
+                        </button>
+                    )}
+                </div>
+
+                <div className="text-xs text-slate-500">
+                    {movimentacoesFiltradas.length} registro(s)
+                </div>
+            </div>
+
             {carregando ? (
                 <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500">
                     <svg className="animate-spin h-6 w-6 mx-auto mb-2 text-teal-600" viewBox="0 0 24 24" fill="none">
@@ -105,6 +192,10 @@ export default function PaginaMovimentacoes() {
             ) : movimentacoes.length === 0 ? (
                 <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500">
                     Nenhuma movimentação registrada até o momento.
+                </div>
+            ) : movimentacoesFiltradas.length === 0 ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500">
+                    Nenhuma movimentação encontrada no período selecionado.
                 </div>
             ) : (
                 <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
@@ -122,7 +213,7 @@ export default function PaginaMovimentacoes() {
                             </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                            {movimentacoes.map((item) => (
+                            {movimentacoesFiltradas.map((item) => (
                                 <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
                                     <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">
                                         {formatarDataHora(item.data)}
@@ -158,7 +249,7 @@ export default function PaginaMovimentacoes() {
                     </div>
 
                     <div className="grid grid-cols-1 divide-y divide-slate-100 md:hidden">
-                        {movimentacoes.map((item) => (
+                        {movimentacoesFiltradas.map((item) => (
                             <div key={item.id} className="p-4 space-y-2.5">
                                 <div className="flex items-center justify-between">
                                     <BadgeStatus valor={item.tipo} />
